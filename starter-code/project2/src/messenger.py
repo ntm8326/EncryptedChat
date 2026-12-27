@@ -2,12 +2,12 @@
 # CS 255
 # 1/12/25
 #
-# messenger.py — v0: Core 4 Methods with CA Certificates & Static ECDH (Sec 3.1)
+# messenger.py — v1: Authenticated Header AAD & Government Access (Sec 3.2-3.3)
 # ______________
-# Minimal baseline implementation containing only the 4 required methods.
-# Uses CA-signed certificates and a static ECDH-derived key per peer with
-# AES-GCM encryption. Does not yet include header AAD, government escrow,
-# replay protection, forward secrecy, or break-in recovery.
+# Extends v0 with authenticated message headers (AES-GCM AAD over str(header))
+# and per-message government key escrow (ephemeral-static ECDH + AES-GCM key
+# wrapping). Still uses a static ECDH-derived key per peer without replay
+# protection, forward secrecy, or break-in recovery.
 ###############################################################################
 from lib import (
     gen_random_salt,
@@ -17,6 +17,7 @@ from lib import (
     hmac_to_aes_key,
     encrypt_with_gcm,
     decrypt_with_gcm,
+    gov_encryption_data_str,
 )
 
 
@@ -77,6 +78,24 @@ class MessengerClient:
 
         self.certs[certificate["username"]] = certificate["public_key"]
 
+    def _encrypt_key_for_gov(self, mk: bytes) -> tuple[bytes, tuple[bytes, bytes], bytes]:
+        """
+        Wrap the per-message AES key for government escrow using a fresh
+        ephemeral DH key pair and AES-GCM (Section 3.3).
+
+        Inputs:
+            mk: bytes (per-message AES-256 key)
+
+        Returns:
+            (v_gov, c_gov, iv_gov): tuple(bytes, tuple(bytes, bytes), bytes)
+        """
+        gov_ephemeral = generate_eg()
+        gov_shared = compute_dh(gov_ephemeral["private"], self.gov_public_key)
+        gov_aes_key = hmac_to_aes_key(gov_shared, gov_encryption_data_str)
+        iv_gov = gen_random_salt()
+        c_gov = encrypt_with_gcm(gov_aes_key, mk, iv_gov)
+        return gov_ephemeral["public"], c_gov, iv_gov
+
     def send_message(self, name: str, plaintext: str) -> tuple[dict, tuple[bytes, bytes]]:
         """
         Generate the message to be sent to another user.
@@ -97,8 +116,15 @@ class MessengerClient:
 
         mk = hmac_to_aes_key(self.conns[name]["rk"], "v0-msg-key")
         receiver_iv = gen_random_salt()
-        header = {"receiver_iv": receiver_iv}
-        ciphertext = encrypt_with_gcm(mk, plaintext, receiver_iv)
+        v_gov, c_gov, iv_gov = self._encrypt_key_for_gov(mk)
+        header = {
+            "dh": self.identity_key["public"],
+            "receiver_iv": receiver_iv,
+            "v_gov": v_gov,
+            "c_gov": c_gov,
+            "iv_gov": iv_gov,
+        }
+        ciphertext = encrypt_with_gcm(mk, plaintext, receiver_iv, authenticated_data=str(header))
         return header, ciphertext
 
     def receive_message(self, name: str, message: tuple[dict, tuple[bytes, bytes]]) -> str:
@@ -120,9 +146,12 @@ class MessengerClient:
             self.conns[name] = {"rk": rk_0}
 
         header, ciphertext = message
-        if not isinstance(header, dict) or "receiver_iv" not in header:
+        required_fields = {"dh", "receiver_iv", "v_gov", "c_gov", "iv_gov"}
+        if not isinstance(header, dict) or not required_fields.issubset(header.keys()):
             raise ValueError("Malformed message header!")
 
         mk = hmac_to_aes_key(self.conns[name]["rk"], "v0-msg-key")
-        plaintext = decrypt_with_gcm(mk, ciphertext, header["receiver_iv"])
+        plaintext = decrypt_with_gcm(
+            mk, ciphertext, header["receiver_iv"], authenticated_data=str(header)
+        )
         return plaintext

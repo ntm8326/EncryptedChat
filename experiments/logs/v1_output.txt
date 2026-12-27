@@ -1,0 +1,72 @@
+$ python G:\EncryptedChat\experiments\run_tests.py
+======================================================================
+FAIL: test_07_message_replay_attack_detected (__main__.TestFramework.test_07_message_replay_attack_detected)
+Test: Message replay attacks are detected
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "G:\EncryptedChat\experiments\run_tests.py", line 25, in wrapper
+    return future.result(timeout=seconds)
+           ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 454, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "C:\Python314\Lib\concurrent\futures\_base.py", line 396, in __get_result
+    raise self._exception
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 86, in run
+    result = ctx.run(self.task)
+  File "C:\Python314\Lib\concurrent\futures\thread.py", line 73, in run
+    return fn(*args, **kwargs)
+  File "G:\EncryptedChat\starter-code\project2\tests\test_messenger.py", line 155, in test_07_message_replay_attack_detected
+    with self.assertRaises(Exception):
+         ~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+AssertionError: Exception not raised
+
+----------------------------------------------------------------------
+Ran 18 tests in 0.502s
+
+FAILED (failures=1)
+
+1) Test passed: Alice successfully received Bob's certificate.
+
+2) Test passed: Alice successfully sent a message.
+
+3) Test passed: Bob successfully decrypted message.
+
+4) Test passed: Alice and Bob can have a conversation.
+
+5) Test passed: Government can decrypt message from Alice to Bob.
+
+6) Test passed: Invalid certificates are rejected.
+
+8) Test passed: Alice rejects messages where she is not the intended recipient.
+
+9) Test passed: Alice can send Bob several messages with no response.
+
+10) Test passed: Alice can send Bob several messages with infrequent response.
+
+11) Test passed: Alice can receive several certificates.
+
+12) Test passed: Alice can send messages to several people.
+
+13) Test passed: Alice can receive messages from several people.
+
+14) Test passed: Alice can start a convo and can receive a convo.
+
+15) Test passed: Alice can have several simultaneous conversations.
+
+16) Test passed: Government can decrypt several simultaneous conversations.
+
+----------------------------------------------------------------------
+
+17) EXTRA CREDIT -- Test passed: Bob can handle shuffled messages.
+
+18) EXTRA CREDIT -- Test passed: Handles messages where shuffling occurs around DH ratchet steps.
+
+Some tests failed. Failures: 1, Errors: 0
+
+$ python G:\EncryptedChat\experiments\e01_v0_limits.py
+[PASS] E01 Government Escrow (Section 3.3): government decrypted 'Hello'
+[PASS] E02 Header Tampering AAD (Section 3.2): rejected tampered header (ValueError: MAC check failed)
+[FAIL] E03 Replay Attack (Section 2.1): accepted replayed packet and returned 'Transfer $100'
+[FAIL] E04 Forward Secrecy (Section 2.1): cracked past message #3 using stolen state ('Locker code: 4071')
+Summary: 2/4 passed
