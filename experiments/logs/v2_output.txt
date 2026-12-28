@@ -1,0 +1,58 @@
+$ python G:\EncryptedChat\experiments\run_tests.py
+----------------------------------------------------------------------
+Ran 18 tests in 0.448s
+
+OK
+
+1) Test passed: Alice successfully received Bob's certificate.
+
+2) Test passed: Alice successfully sent a message.
+
+3) Test passed: Bob successfully decrypted message.
+
+4) Test passed: Alice and Bob can have a conversation.
+
+5) Test passed: Government can decrypt message from Alice to Bob.
+
+6) Test passed: Invalid certificates are rejected.
+
+7) Test passed: Message replay attacks are detected.
+
+8) Test passed: Alice rejects messages where she is not the intended recipient.
+
+9) Test passed: Alice can send Bob several messages with no response.
+
+10) Test passed: Alice can send Bob several messages with infrequent response.
+
+11) Test passed: Alice can receive several certificates.
+
+12) Test passed: Alice can send messages to several people.
+
+13) Test passed: Alice can receive messages from several people.
+
+14) Test passed: Alice can start a convo and can receive a convo.
+
+15) Test passed: Alice can have several simultaneous conversations.
+
+16) Test passed: Government can decrypt several simultaneous conversations.
+
+----------------------------------------------------------------------
+
+17) EXTRA CREDIT -- Test passed: Bob can handle shuffled messages.
+
+18) EXTRA CREDIT -- Test passed: Handles messages where shuffling occurs around DH ratchet steps.
+
+All tests passed successfully!
+
+$ python G:\EncryptedChat\experiments\e01_v0_limits.py
+[PASS] E01 Government Escrow (Section 3.3): government decrypted 'Hello'
+[PASS] E02 Header Tampering AAD (Section 3.2): rejected tampered header (ValueError: MAC check failed)
+[PASS] E03 Replay Attack (Section 2.1): rejected replayed packet (ValueError: MAC check failed)
+[PASS] E04 Forward Secrecy (Section 2.1): past message #3 could not be decrypted from stolen state
+Summary: 4/4 passed
+
+$ python G:\EncryptedChat\experiments\e02_v2_limits.py
+[PASS] E04_Rigorous_Forward_Secrecy (Section 2.1): no past message decrypted from 2 state bytes x 45 labels across steps 0..5
+[FAIL] E05_Break_In_Recovery (Section 2.2): stolen_bob recovered post-compromise secret 'Post-compromise secret'
+[FAIL] E06_Out_Of_Order_Delivery (Section 4.1 Bonus): out-of-order receive raised ValueError: MAC check failed
+Summary: 1/3 passed
