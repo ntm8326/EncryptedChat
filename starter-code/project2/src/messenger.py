@@ -2,14 +2,14 @@
 # CS 255
 # 1/12/25
 #
-# messenger.py — v3: Full Diffie-Hellman Double Ratchet (Sec 2.2 - 2.3)
+# messenger.py — v4: Out-of-Order, Late, and Lost Messages (Sec 4.1 Bonus)
 # ______________
-# Extends v2 with a full Diffie-Hellman ratchet layered over the symmetric-key
-# sending and receiving chains. Each DH turn refreshes the root key and rotates
-# ephemeral DH key pairs, discarding previous keys to provide break-in recovery
-# (post-compromise security) in addition to replay protection and forward
-# secrecy. Still lacks out-of-order message delivery (pn/n/mkskipped) and
-# atomic state rollback on decryption failure.
+# Extends v3 with Signal Double Ratchet message counters (ns, nr, pn) and a
+# skipped-message-key cache (mkskipped) keyed by (dh_pub, n). Enables
+# decryption of delayed and out-of-order messages both within a single chain
+# and across DH ratchet turns, while permanently deleting each skipped key on
+# use and rejecting stale/replayed counters. Still lacks atomic state rollback
+# on decryption failure and a MAX_SKIP bound on mkskipped (addressed in v5).
 ###############################################################################
 from lib import (
     gen_random_salt,
@@ -122,6 +122,10 @@ class MessengerClient:
             "dhr": dhr,
             "ck_s": ck_s,
             "ck_r": None,
+            "ns": 0,
+            "nr": 0,
+            "pn": 0,
+            "mkskipped": {},
         }
 
     def _init_receiver_session(self, name: str) -> None:
@@ -147,6 +151,10 @@ class MessengerClient:
             "dhr": None,
             "ck_s": None,
             "ck_r": None,
+            "ns": 0,
+            "nr": 0,
+            "pn": 0,
+            "mkskipped": {},
         }
 
     def _kdf_rk(self, rk: bytes, dh_out: bytes) -> tuple[bytes, bytes]:
@@ -177,12 +185,32 @@ class MessengerClient:
         next_ck = hmac_to_hmac_key(ck, "v2-chain-key")
         return mk, next_ck
 
+    def _skip_message_keys(self, state: dict, until: int) -> None:
+        """
+        Advance the current receiving chain up to message index `until`,
+        caching skipped per-message keys under (state["dhr"], nr) so delayed
+        or out-of-order messages can be decrypted later (Section 4.1).
+
+        Inputs:
+            state: dict (connection state for peer)
+            until: int (target message index to advance nr to)
+
+        Returns:
+            None
+        """
+        if state["ck_r"] is not None:
+            while state["nr"] < until:
+                mk, state["ck_r"] = self._kdf_ck(state["ck_r"])
+                state["mkskipped"][(state["dhr"], state["nr"])] = mk
+                state["nr"] += 1
+
     def _dh_ratchet(self, state: dict, peer_dh_public: bytes) -> None:
         """
-        Perform a full Diffie-Hellman ratchet step in-place: derive a new
+        Perform a full Diffie-Hellman ratchet step in-place: record the
+        previous sending chain length (pn), reset ns and nr, derive a new
         receiving chain using the current local DH key pair and the peer's new
         public key, then generate a fresh local DH key pair (discarding the old
-        one) and derive a new sending chain (Sections 2.2 - 2.3).
+        one) and derive a new sending chain (Sections 2.2 - 2.3, 4.1).
 
         Inputs:
             state: dict (connection state for peer)
@@ -194,6 +222,9 @@ class MessengerClient:
         if peer_dh_public == state["dhs"]["public"]:
             raise ValueError("Invalid peer DH public key!")
 
+        state["pn"] = state["ns"]
+        state["ns"] = 0
+        state["nr"] = 0
         state["dhr"] = peer_dh_public
         state["rk"], state["ck_r"] = self._kdf_rk(
             state["rk"], compute_dh(state["dhs"]["private"], state["dhr"])
@@ -221,11 +252,15 @@ class MessengerClient:
             self._init_sender_session(name)
 
         state = self.conns[name]
+        msg_num = state["ns"]
+        state["ns"] += 1
         mk, state["ck_s"] = self._kdf_ck(state["ck_s"])
         receiver_iv = gen_random_salt()
         v_gov, c_gov, iv_gov = self._encrypt_key_for_gov(mk)
         header = {
             "dh": state["dhs"]["public"],
+            "pn": state["pn"],
+            "n": msg_num,
             "receiver_iv": receiver_iv,
             "v_gov": v_gov,
             "c_gov": c_gov,
@@ -249,18 +284,40 @@ class MessengerClient:
             raise ValueError("Missing identity or peer certificate!")
 
         header, ciphertext = message
-        required_fields = {"dh", "receiver_iv", "v_gov", "c_gov", "iv_gov"}
-        if not isinstance(header, dict) or not required_fields.issubset(header.keys()):
+        required_fields = {"dh", "pn", "n", "receiver_iv", "v_gov", "c_gov", "iv_gov"}
+        if (
+            not isinstance(header, dict)
+            or not required_fields.issubset(header.keys())
+            or not isinstance(header["pn"], int)
+            or isinstance(header["pn"], bool)
+            or header["pn"] < 0
+            or not isinstance(header["n"], int)
+            or isinstance(header["n"], bool)
+            or header["n"] < 0
+        ):
             raise ValueError("Malformed message header!")
 
         if name not in self.conns:
             self._init_receiver_session(name)
 
         state = self.conns[name]
+        skip_key = (header["dh"], header["n"])
+        if skip_key in state["mkskipped"]:
+            mk = state["mkskipped"].pop(skip_key)
+            return decrypt_with_gcm(
+                mk, ciphertext, header["receiver_iv"], authenticated_data=str(header)
+            )
+
         if header["dh"] != state["dhr"]:
+            self._skip_message_keys(state, header["pn"])
             self._dh_ratchet(state, header["dh"])
 
+        if header["n"] < state["nr"]:
+            raise ValueError("Replay or stale message detected!")
+
+        self._skip_message_keys(state, header["n"])
         mk, state["ck_r"] = self._kdf_ck(state["ck_r"])
+        state["nr"] += 1
         plaintext = decrypt_with_gcm(
             mk, ciphertext, header["receiver_iv"], authenticated_data=str(header)
         )
