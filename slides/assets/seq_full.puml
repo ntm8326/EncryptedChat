@@ -1,0 +1,71 @@
+@startuml
+title Double Ratchet Encrypted Chat - Full Sequence
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #F8F9FA
+skinparam NoteBorderColor #CCCCCC
+
+participant "Government" as Gov
+participant "Alice" as Alice
+participant "Bob" as Bob
+
+== 1. Certificate Creation & Verification ==
+note over Alice #E8F0FE: Create cert_A
+Alice -[#004488]> Gov : cert_A
+Gov -[#004488]-> Alice : sign(cert_A)
+Alice -[#004488]> Bob : signed cert_A
+note over Bob #E8F0FE: Verify cert_A (with Gov PK)
+
+note over Bob #FDECEA: Create cert_B
+Bob -[#C81E32]> Gov : cert_B
+Gov -[#C81E32]-> Bob : sign(cert_B)
+Bob -[#C81E32]> Alice : signed cert_B
+note over Alice #FDECEA: Verify cert_B (with Gov PK)
+
+== 2. Initial Public Key Exchange ==
+Alice -[#004488]> Bob : PK_A (initial DH ratchet key)
+Bob -[#C81E32]> Alice : PK_B (initial DH ratchet key)
+
+== 3. Initial DH Ratchet ==
+note over Alice #E8F0FE
+  DH(SK_A, PK_B)
+  -> derive initial rk, ck_A->B, ck_B->A
+end note
+note over Bob #FDECEA
+  DH(SK_B, PK_A)
+  -> derive initial rk, ck_B->A, ck_A->B
+end note
+
+== 4. Symmetric Ratchet ==
+group #E8F0FE Alice -> Bob
+  note over Alice #E8F0FE
+    mk = KDF(ck_A->B); mutate ck_A->B
+    ct = aes_gcm_E(mk, message, iv, auth)
+  end note
+  Alice -[#004488]> Bob : (ct, iv, auth)
+  note over Bob #E8F0FE
+    mk = KDF(ck_A->B); mutate ck_A->B
+    msg = aes_gcm_D(mk, ct, iv, auth)
+  end note
+end
+
+group #FDECEA Bob -> Alice
+  note over Bob #FDECEA
+    mk = KDF(ck_B->A); mutate ck_B->A
+    ct = aes_gcm_E(mk, message, iv, auth)
+  end note
+  Bob -[#C81E32]> Alice : (ct, iv, auth)
+  note over Alice #FDECEA
+    mk = KDF(ck_B->A); mutate ck_B->A
+    msg = aes_gcm_D(mk, ct, iv, auth)
+  end note
+end
+
+== 5. New DH Ratchet Initiation ==
+Alice -[#004488]> Bob : New DH public key PK_A'
+note over Alice, Bob #F3F4F6
+  DH ratchet step on both sides -> new rk, ck
+  Repeat Symmetric Ratchet (Stage 4)
+end note
+@enduml

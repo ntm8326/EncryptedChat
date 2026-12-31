@@ -1,0 +1,29 @@
+@startuml
+title Slice 1: Certificate & Initial Public Key Exchange
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #F8F9FA
+skinparam NoteBorderColor #CCCCCC
+
+participant "Government" as Gov
+participant "Alice" as Alice
+participant "Bob" as Bob
+
+== Certificate Creation & Verification ==
+note over Alice #E8F0FE: Create cert_A
+Alice -[#004488]> Gov : cert_A
+Gov -[#004488]-> Alice : sign(cert_A)
+Alice -[#004488]> Bob : signed cert_A
+note over Bob #E8F0FE: Verify cert_A (with Gov PK)
+
+note over Bob #FDECEA: Create cert_B
+Bob -[#C81E32]> Gov : cert_B
+Gov -[#C81E32]-> Bob : sign(cert_B)
+Bob -[#C81E32]> Alice : signed cert_B
+note over Alice #FDECEA: Verify cert_B (with Gov PK)
+
+== Initial Public Key Exchange ==
+Alice -[#004488]> Bob : PK_A (initial DH ratchet key)
+Bob -[#C81E32]> Alice : PK_B (initial DH ratchet key)
+@enduml

@@ -1,0 +1,27 @@
+@startuml
+title Slice 4: New DH Ratchet Initiation
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #F8F9FA
+skinparam NoteBorderColor #CCCCCC
+
+participant "Government" as Gov
+participant "Alice" as Alice
+participant "Bob" as Bob
+
+Alice -[#004488]> Bob : New DH public key PK_A'
+note over Alice #E8F0FE
+  DH(SK_A', PK_B)
+  -> update rk, new ck_A->B
+end note
+note over Bob #FDECEA
+  DH(SK_B, PK_A')
+  -> update rk, new ck_A->B
+end note
+
+note over Alice, Bob #F3F4F6
+  Repeat Symmetric Ratchet with updated ck
+  (and reverse when Bob sends PK_B')
+end note
+@enduml

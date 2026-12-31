@@ -1,0 +1,24 @@
+@startuml
+title Slice 2: Initial DH Ratchet
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #F8F9FA
+skinparam NoteBorderColor #CCCCCC
+
+participant "Government" as Gov
+participant "Alice" as Alice
+participant "Bob" as Bob
+
+Alice -[#004488]> Bob : PK_A (DH ratchet key)
+note over Alice #E8F0FE
+  DH(SK_A, PK_B)
+  -> first rk, ck_A->B, ck_B->A
+end note
+
+Bob -[#C81E32]> Alice : PK_B (DH ratchet key)
+note over Bob #FDECEA
+  DH(SK_B, PK_A)
+  -> first rk, ck_B->A, ck_A->B
+end note
+@enduml

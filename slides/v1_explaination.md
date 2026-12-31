@@ -1,4 +1,4 @@
-# Giải thích Toàn diện Phiên bản `v1` (`tag: v1` — Commit `67c066a`)
+'# Giải thích Toàn diện Phiên bản `v1` (`tag: v1` — Commit `67c066a`)
 
 Tài liệu này giải thích **mọi thay đổi và cơ chế mới trong phiên bản `v1`** (xây dựng trực tiếp trên nền [v0_explanation.md](v0_explanation.md), `tag: v0` — commit `72e33db`): từ mục tiêu giải quyết **Mục 3.2 (Header AAD)** và **Mục 3.3 (Government Access)**, nền tảng toán học của *Government Key Escrow* và *AES-GCM GHASH AAD*, giải phẫu từng dòng code mới & diff thực tế trong [messenger.py](../starter-code/project2/src/messenger.py), đối chiếu kết quả kiểm thử/thực nghiệm từ [v1_output.txt](../experiments/logs/v1_output.txt), phân tích hạn chế còn lại dẫn tới `v2`, cho đến bộ 7 câu hỏi luyện **Vấn đáp (50% điểm)**.
 

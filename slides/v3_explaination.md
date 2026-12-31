@@ -202,22 +202,23 @@ Toàn bộ file [messenger.py](../starter-code/project2/src/messenger.py) ở `t
 
 ### 3.1. Bảng ánh xạ số dòng chính xác của `MessengerClient` (`v3`)
 
-| Thành phần | Vị trí dòng (`v3`) | Thay đổi so với `v2` (`bf10c0b`) |
-| :--- | :---: | :--- |
-| Header comment mô tả phiên bản | `L1-L13` | Cập nhật tiêu đề & mô tả `v3` (DH Double Ratchet, giới hạn `E06`/`E07`) |
-| `from lib import (...)` | `L14-L25` | Không đổi (chỉ `lib`, đủ 9/9 hàm) |
-| `class MessengerClient` | `L28` | — |
-| `__init__` | `L29-L40` | Không đổi |
-| `generate_certificate` | `L42-L60` | Không đổi |
-| `receive_certificate` | `L62-L83` | Không đổi |
-| `_encrypt_key_for_gov` | `L85-L101` | Không đổi |
-| **`_init_sender_session`** | **`L103-L125`** | **Thay `_init_session`**: sinh `dhs` mới (`L116`), `dhr = self.certs[name]` (`L117`), `_kdf_rk` bước đầu (`L118`), lưu 5 khóa `{rk, dhs, dhr, ck_s, ck_r=None}` (`L119-L125`) |
-| **`_init_receiver_session`** | **`L127-L150`** | **Hàm helper mới**: giữ `rk_0` (`L139`), **sao chép dict `self.identity_key`** (`L140-L143`), `dhr=None, ck_s=None, ck_r=None` (`L144-L150`) |
-| **`_kdf_rk`** | **`L152-L164`** | **Hàm helper mới**: gọi `hkdf(dh_out, rk, "v3-rk-ratchet")` (`L164`) |
-| `_kdf_ck` | `L166-L178` | Không đổi logic (`"v0-msg-key"` tại `L176`, `"v2-chain-key"` tại `L177`) |
-| **`_dh_ratchet`** | **`L180-L204`** | **Hàm helper mới**: kiểm tra chống khóa phản xạ (`L194-L195`), 2 bước `_kdf_rk` tại chỗ + sinh `dhs` mới (`L197-L204`) |
-| **`send_message`** | **`L206-L235`** | Gọi `_init_sender_session(name)` (`L220-L221`), lấy `state = self.conns[name]` (`L223`), **`"dh": state["dhs"]["public"]`** (`L228`) |
-| **`receive_message`** | **`L237-L267`** | Kiểm tra `required_fields` (`L251-L254`), gọi `_init_receiver_session(name)` (`L256-L257`), gọi `_dh_ratchet` nếu `header["dh"] != state["dhr"]` (`L260-L261`), xoay `ck_r` (`L263`), giải mã với AAD `str(header)` (`L264-L266`) |
+| Thành phần                     | Vị trí dòng (`v3`) | Thay đổi so với `v2` (`bf10c0b`)                                                                                                                                                                                                  |
+| :----------------------------- | :----------------: | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Header comment mô tả phiên bản |      `L1-L13`      | Cập nhật tiêu đề & mô tả `v3` (DH Double Ratchet, giới hạn `E06`/`E07`)                                                                                                                                                           |
+| `from lib import (...)`        |     `L14-L25`      | Không đổi (chỉ `lib`, đủ 9/9 hàm)                                                                                                                                                                                                 |
+| `class MessengerClient`        |       `L28`        | —                                                                                                                                                                                                                                 |
+| `__init__`                     |     `L29-L40`      | Không đổi                                                                                                                                                                                                                         |
+| `generate_certificate`         |     `L42-L60`      | Không đổi                                                                                                                                                                                                                         |
+| `receive_certificate`          |     `L62-L83`      | Không đổi                                                                                                                                                                                                                         |
+| `_encrypt_key_for_gov`         |     `L85-L101`     | Không đổi                                                                                                                                                                                                                         |
+| **`_init_sender_session`**     |  **`L103-L125`**   | **Thay `_init_session`**: sinh `dhs` mới (`L116`), `dhr = self.certs[name]` (`L117`), `_kdf_rk` bước đầu (`L118`), lưu 5 khóa `{rk, dhs, dhr, ck_s, ck_r=None}` (`L119-L125`)                                                     |
+| **`_init_receiver_session`**   |  **`L127-L150`**   | **Hàm helper mới**: giữ `rk_0` (`L139`), **sao chép dict `self.identity_key`** (`L140-L143`), `dhr=None, ck_s=None, ck_r=None` (`L144-L150`)                                                                                      |
+| **`_kdf_rk`**                  |  **`L152-L164`**   | **Hàm helper mới**: gọi `hkdf(dh_out, rk, "v3-rk-ratchet")` (`L164`)                                                                                                                                                              |
+| `_kdf_ck`                      |    `L166-L178`     | Không đổi logic (`"v0-msg-key"` tại `L176`, `"v2-chain-key"` tại `L177`)                                                                                                                                                          |
+| **`_dh_ratchet`**              |  **`L180-L204`**   | **Hàm helper mới**: kiểm tra chống khóa phản xạ (`L194-L195`), 2 bước `_kdf_rk` tại chỗ + sinh `dhs` mới (`L197-L204`)                                                                                                            |
+| **`send_message`**             |  **`L206-L235`**   | Gọi `_init_sender_session(name)` (`L220-L221`), lấy `state = self.conns[name]` (`L223`), **`"dh": state["dhs"]["public"]`** (`L228`)                                                                                              |
+| **`receive_message`**          |  **`L237-L267`**   | Kiểm tra `required_fields` (`L251-L254`), gọi `_init_receiver_session(name)` (`L256-L257`), gọi `_dh_ratchet` nếu `header["dh"] != state["dhr"]` (`L260-L261`), xoay `ck_r` (`L263`), giải mã với AAD `str(header)` (`L264-L266`) |
+|                                |                    |                                                                                                                                                                                                                                   |
 
 ### 3.2. Diff thực tế `git diff v2..v3 -- starter-code/project2/src/messenger.py`
 

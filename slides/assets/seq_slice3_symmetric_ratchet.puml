@@ -1,0 +1,36 @@
+@startuml
+title Slice 3: Symmetric Ratchet
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam NoteBackgroundColor #F8F9FA
+skinparam NoteBorderColor #CCCCCC
+
+participant "Government" as Gov
+participant "Alice" as Alice
+participant "Bob" as Bob
+
+group #E8F0FE Alice -> Bob
+  note over Alice #E8F0FE
+    mk = KDF(ck_A->B); mutate ck_A->B
+    ct = aes_gcm_E(mk, message, iv, auth)
+  end note
+  Alice -[#004488]> Bob : (ct, iv, auth)
+  note over Bob #E8F0FE
+    mk = KDF(ck_A->B); mutate ck_A->B
+    msg = aes_gcm_D(mk, ct, iv, auth)
+  end note
+end
+
+group #FDECEA Bob -> Alice
+  note over Bob #FDECEA
+    mk = KDF(ck_B->A); mutate ck_B->A
+    ct = aes_gcm_E(mk, message, iv, auth)
+  end note
+  Bob -[#C81E32]> Alice : (ct, iv, auth)
+  note over Alice #FDECEA
+    mk = KDF(ck_B->A); mutate ck_B->A
+    msg = aes_gcm_D(mk, ct, iv, auth)
+  end note
+end
+@enduml
